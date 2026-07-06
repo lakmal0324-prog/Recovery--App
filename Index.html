@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0f1e">
+<title>Recovery Dashboard</title>
+
+<!-- PWA: installable app support -->
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recovery">
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+  :root{
+    --bg:#0a0f1e;
+    --bg2:#0f1526;
+    --panel:#131b30;
+    --panel2:#0d1324;
+    --line:#212b45;
+    --line-soft:#1a2338;
+    --text:#e8ecf7;
+    --muted:#7c88a8;
+    --muted2:#5a6688;
+    --accent:#00d4a0;
+    --accent-dim:#00d4a022;
+    --accent2:#5b8cff;
+    --warn:#ff6b6b;
+    --warn-bg:#ff6b6b1a;
+    --gold:#ffb648;
+    --gold-bg:#ffb6481a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html{background:#0a0f1e; height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #14203f 0%, transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    margin:0;
+    padding:0;
+    min-height:100%;
+    padding-bottom:90px;
+  }
+
+  /* ---------- HEADER ---------- */
+  .header{
+    padding:22px 18px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .brand-mark{
+    width:38px;height:38px;
+    border-radius:10px;
+    background:linear-gradient(135deg,var(--accent),#00a888);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;
+    color:#03130f;
+    font-size:17px;
+  }
+  .brand-text h1{
+    font-size:17px;
+    margin:0;
+    font-weight:700;
+    letter-spacing:-0.2px;
+  }
+  .brand-text .month-label{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:1px;
+  }
+  .save-pill{
+    font-size:11px;
+    color:var(--accent);
+    background:var(--accent-dim);
+    border:1px solid #00d4a033;
+    padding:5px 10px;
+    border-radius:20px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+    opacity:0;
+    transition:opacity .3s ease;
+    white-space:nowrap;
+  }
+  .save-pill.show{opacity:1;}
+
+  /* ---------- MONTH SELECTOR ---------- */
+  .month-bar{
+    margin:0 18px 18px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:10px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .month-nav-btn{
+    width:32px;height:32px;
+    border-radius:9px;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    color:var(--text);
+    font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    user-select:none;
+  }
+  .month-nav-btn:active{background:var(--line-soft);}
+  .month-current{
+    font-size:14px;
+    font-weight:600;
+    letter-spacing:0.2px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .month-current .dot{
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--accent);
+  }
+
+  /* ---------- TABS ---------- */
+  .tabbar{
+    display:flex;
+    margin:0 18px 20px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:4px;
+    gap:4px;
+  }
+  .tab{
+    flex:1;
+    text-align:center;
+    padding:10px 4px;
+    border-radius:10px;
+    font-size:12.5px;
+    font-weight:600;
+    color:var(--muted);
+    cursor:pointer;
+    user-select:none;
+    transition:all .18s ease;
+  }
+  .tab.active{
+    background:linear-gradient(135deg,var(--accent),#00a888);
+    color:#03130f;
+  }
+
+  .wrap{padding:0 18px;}
+  .page{display:none;}
+  .page.active{display:block; animation:fade .3s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+
+  /* ---------- SUMMARY CARDS ---------- */
+  .summary-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .stat-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:16px 14px;
+    position:relative;
+  }
+  .stat-label{
+    font-size:10.5px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .stat-value{
+    font-size:19px;
+    font-weight:700;
+    letter-spacing:-0.3px;
+  }
+  .stat-value.small{font-size:16px;}
+  .edit-btn{
+    font-size:10.5px;
+    color:var(--accent2);
+    background:none;
+    border:none;
+    cursor:pointer;
+    padding:2px 4px;
+    font-weight:600;
+  }
+  .edit-row{
+    display:flex;
+    gap:8px;
+    margin-top:8px;
+  }
+  .edit-row input{
+    flex:1;
+    min-width:0;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:8px;
+    padding:8px 10px;
+    font-size:15px;
+    font-family:inherit;
+    outline:none;
+  }
+  .edit-row input:focus{border-color:var(--accent);}
+  .edit-row button{
+    border:none;
+    border-radius:8px;
+    padding:8px 12px;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-save{background:var(--accent);color:#03130f;}
+  .btn-cancel{background:var(--panel2);color:var(--muted);border:1px solid var(--line) !important;}
+
+  /* ---------- TARGET BREAKDOWN ---------- */
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:18px 16px;
+    margin-bottom:16px;
+  }
+  .card-title{
+    font-size:12px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color:var(--muted);
+    font-weight:700;
+    margin-bottom:14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .row-line{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:9px 0;
+    border-bottom:1px solid var(--line-soft);
+    font-size:13.5px;
+  }
+  .row-line:last-of-type{border-bottom:none;}
+  .row-line .rl-label{color:var(--muted);}
+  .row-line .rl-value{font-weight:700;}
+  .row-line .rl-value.accent{color:var(--accent);}
+  .row-line .rl-value.warn{color:var(--warn);}
+  .row-line .rl-value.gold{color:var(--gold);}
+
+  .progress-wrap{margin-top:14px;}
+  .progress-label{
+    display:flex;
+    justify-content:space-between;
+    font-size:11.5px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .progress-track{
+    height:9px;
+    background:var(--panel2);
+    border-radius:6px;
+    overflow:hidden;
+    border:1px solid var(--line-soft);
+  }
+  .progress-fill{
+    height:100%;
+    border-radius:6px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent));
+    transition:width .5s ease;
+  }
+  .progress-fill.done{background:linear-gradient(90deg,var(--accent),#00a888);}
+
+  .achieved-banner{
+    margin-top:14px;
+    background:var(--accent-dim);
+    border:1px solid #00d4a033;
+    color:var(--accent);
+    text-align:center;
+    padding:10px;
+    border-radius:10px;
+    font-size:13px;
+    font-weight:700;
+  }
+  .empty-hint{
+    text-align:center;
+    color:var(--muted2);
+    font-size:12.5px;
+    padding:18px 10px;
+    line-height:1.5;
+  }
+
+  /* ---------- COMMISSION PAGE ---------- */
+  .commission-total{
+    background:linear-gradient(135deg,#132038,#0d1730);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 16px;
+    text-align:center;
+    margin-bottom:16px;
+  }
+  .commission-total .stat-label{justify-content:center;}
+  .commission-total .stat-value{font-size:28px;color:var(--gold);}
+  .commission-total .entries-count{
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:4px;
+  }
+
+  .add-btn{
+    width:100%;
+    padding:13px;
+    background:var(--accent);
+    color:#03130f;
+    border:none;
+    border-radius:12px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    margin-bottom:16px;
+  }
+
+  .form-card{display:none;}
+  .form-card.show{display:block;}
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;
+    font-size:11px;
+    letter-spacing:0.8px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .field input, .field textarea{
+    width:100%;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    color:var(--text);
+    border-radius:10px;
+    padding:11px 12px;
+    font-size:16px;
+    font-family:inherit;
+    outline:none;
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--accent);}
+  .min-hint{
+    font-size:11.5px;
+    color:var(--muted2);
+    margin-top:6px;
+  }
+  .live-preview{
+    background:var(--panel2);
+    border:1px dashed var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    margin-bottom:14px;
+  }
+  .live-preview .row-line{padding:6px 0; font-size:13px;}
+  .form-actions{display:flex; gap:10px;}
+  .form-actions button{
+    flex:1;
+    padding:12px;
+    border-radius:10px;
+    border:none;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-primary{background:var(--accent); color:#03130f;}
+  .btn-secondary{background:var(--panel2); color:var(--muted); border:1px solid var(--line) !important;}
+
+  .rules-card{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+  }
+  .rule-chip{
+    flex:1;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:12px;
+    text-align:center;
+  }
+  .rule-chip .rc-pct{font-size:20px; font-weight:800; color:var(--accent);}
+  .rule-chip .rc-desc{font-size:10.5px; color:var(--muted); margin-top:3px;}
+
+  /* ---------- HISTORY ---------- */
+  .history-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+    padding:0 2px;
+  }
+  .history-total .ht-label{font-size:13px; color:var(--muted); font-weight:600;}
+  .history-total .ht-value{font-size:16px; font-weight:800; color:var(--gold);}
+
+  .entry{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:14px;
+    margin-bottom:10px;
+    position:relative;
+  }
+  .entry-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:8px;
+  }
+  .entry-amount{font-size:17px; font-weight:800; color:var(--gold);}
+  .entry-rate{
+    font-size:10.5px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:20px;
+    background:var(--accent-dim);
+    color:var(--accent);
+  }
+  .entry-detail{
+    font-size:12.5px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    margin-top:4px;
+  }
+  .entry-note{
+    font-size:12px;
+    color:var(--muted2);
+    margin-top:8px;
+    font-style:italic;
+    border-top:1px solid var(--line-soft);
+    padding-top:8px;
+  }
+  /* ---------- HISTORY SELECT MODE ---------- */
+  .history-toolbar{
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    margin-bottom:14px;
+  }
+  .select-toggle-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--accent2);
+    font-size:12.5px;
+    font-weight:700;
+    padding:8px 14px;
+    border-radius:10px;
+    cursor:pointer;
+  }
+  .select-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    flex-wrap:wrap;
+    row-gap:10px;
+  }
+  .select-count{
+    font-size:12px;
+    color:var(--muted);
+    width:100%;
+    font-weight:600;
+    order:-1;
+  }
+  .select-all-btn, .select-delete-btn, .select-cancel-btn{
+    font-size:12px;
+    font-weight:700;
+    padding:8px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    border:1px solid var(--line);
+    flex:1;
+    white-space:nowrap;
+  }
+  .select-all-btn{background:var(--panel2); color:var(--accent2);}
+  .select-delete-btn{background:var(--warn); color:#2a0808; border-color:var(--warn);}
+  .select-delete-btn:disabled{background:var(--panel2); color:var(--muted2); border-color:var(--line); cursor:not-allowed;}
+  .select-cancel-btn{background:var(--panel2); color:var(--muted);}
+
+  .entry{position:relative;}
+  .entry-checkbox{
+    display:none;
+    position:absolute;
+    top:14px;
+    left:14px;
+    width:20px;
+    height:20px;
+    border-radius:6px;
+    border:2px solid var(--line);
+    background:var(--panel2);
+    cursor:pointer;
+    align-items:center;
+    justify-content:center;
+    z-index:2;
+  }
+  .entry-checkbox.checked{
+    background:var(--accent);
+    border-color:var(--accent);
+  }
+  .entry-checkbox.checked::after{
+    content:"✓";
+    color:#03130f;
+    font-size:13px;
+    font-weight:900;
+  }
+  .entry.select-mode{padding-left:44px;}
+  .entry.select-mode .entry-checkbox{display:flex;}
+  .entry.selected{border-color:var(--accent); background:#131f2f;}
+
+  /* ---------- CONFIRM MODAL ---------- */
+  .modal-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(4,7,16,0.72);
+    backdrop-filter:blur(3px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:100;
+    padding:24px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal-box{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:22px 20px;
+    max-width:340px;
+    width:100%;
+    text-align:center;
+  }
+  .modal-box .modal-icon{font-size:28px; margin-bottom:8px;}
+  .modal-box h3{font-size:15px; margin:0 0 6px; font-weight:700;}
+  .modal-box p{font-size:13px; color:var(--muted); margin:0 0 18px; line-height:1.5;}
+  .modal-actions{display:flex; gap:10px;}
+  .modal-actions button{
+    flex:1;
+    padding:11px;
+    border-radius:10px;
+    border:none;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .modal-btn-delete{background:var(--warn); color:#2a0808;}
+  .modal-btn-cancel{background:var(--panel2); color:var(--muted); border:1px solid var(--line) !important;}
+
+  footer.note{
+    text-align:center;
+    font-size:11px;
+    color:var(--muted2);
+    padding:20px 20px 10px;
+    line-height:1.6;
+  }
+</style>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-mark">R</div>
+    <div class="brand-text">
+      <h1>Recovery Dashboard</h1>
+      <div class="month-label" id="monthLabelTop">—</div>
+    </div>
+  </div>
+  <div class="save-pill" id="savePill">✓ Saved</div>
+</div>
+
+<div class="month-bar">
+  <div class="month-nav-btn" id="prevMonth">‹</div>
+  <div class="month-current"><span class="dot"></span><span id="monthCurrentText">—</span></div>
+  <div class="month-nav-btn" id="nextMonth">›</div>
+</div>
+
+<div class="tabbar">
+  <div class="tab active" data-page="commission">💰 Commission</div>
+  <div class="tab" data-page="target">🎯 Target</div>
+  <div class="tab" data-page="history">📋 History</div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===================== COMMISSION PAGE ===================== -->
+
+  <section class="page active" id="page-commission">
+
+```
+<button class="add-btn" id="toggleFormBtn">➕ Add Commission Entry</button>
+
+<div class="form-card" id="commissionForm">
+  <div class="card">
+    <div class="field">
+      <label for="rentalAmt">Rental Amount (Rs.)</label>
+      <input type="number" id="rentalAmt" inputmode="decimal" placeholder="0.00">
+      <div class="min-hint" id="minQualifyHint">Min to qualify (1.2x): Rs. 0.00</div>
+    </div>
+    <div class="field">
+      <label for="collectedAmt">Collected Amount (Rs.)</label>
+      <input type="number" id="collectedAmt" inputmode="decimal" placeholder="0.00">
+    </div>
+    <div class="field">
+      <label for="entryNote">Note (Optional)</label>
+      <textarea id="entryNote" rows="2" placeholder="e.g. Customer name / contract ref"></textarea>
+    </div>
+
+    <div class="live-preview" id="livePreview" style="display:none;">
+      <div class="row-line"><span class="rl-label">Rentals collected</span><span class="rl-value" id="lpRatio">0.00x</span></div>
+      <div class="row-line"><span class="rl-label">Commission rate</span><span class="rl-value accent" id="lpRate">0%</span></div>
+      <div class="row-line"><span class="rl-label">Commission amount</span><span class="rl-value gold" id="lpAmount">Rs. 0.00</span></div>
+      <div class="row-line"><span class="rl-label">Total (Collected + Commission)</span><span class="rl-value" id="lpTotal">Rs. 0.00</span></div>
+    </div>
+    <div class="empty-hint" id="lpEmptyHint" style="padding:10px;">Enter valid amounts to add</div>
+
+    <div class="form-actions">
+      <button class="btn-primary" id="saveEntryBtn">Add Entry</button>
+      <button class="btn-secondary" id="cancelEntryBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="commission-total">
+  <div class="stat-label">Total Commission Earned</div>
+  <div class="stat-value" id="commissionTotalDisplay">Rs. 0.00</div>
+  <div class="entries-count" id="commissionEntriesCount">0 entries</div>
+</div>
+
+<div class="card" id="commissionTargetImpact" style="display:none;">
+  <div class="card-title">💵 Rentals Collected This Month</div>
+  <div class="row-line"><span class="rl-label">Total collected (from commission entries)</span><span class="rl-value" id="ctiCollectedBase">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Total commission earned</span><span class="rl-value gold" id="ctiCommission">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Total received (Collected + Commission)</span><span class="rl-value accent" id="ctiTotalPayable">Rs. 0.00</span></div>
+</div>
+
+<div class="card" id="rateBreakdownCard" style="display:none;">
+  <div class="card-title">📊 Collection by Rate</div>
+  <div class="row-line"><span class="rl-label">Collected @ 2% (1.2x – 1.99x)</span><span class="rl-value accent" id="rbCollected2">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Commission @ 2%</span><span class="rl-value gold" id="rbCommission2">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Entries @ 2%</span><span class="rl-value" id="rbCount2">0</span></div>
+  <hr style="border:none;border-top:1px dashed var(--line);margin:10px 0;">
+  <div class="row-line"><span class="rl-label">Collected @ 3% (2x+)</span><span class="rl-value accent" id="rbCollected3">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Commission @ 3%</span><span class="rl-value gold" id="rbCommission3">Rs. 0.00</span></div>
+  <div class="row-line"><span class="rl-label">Entries @ 3%</span><span class="rl-value" id="rbCount3">0</span></div>
+</div>
+
+<div class="rules-card">
+  <div class="rule-chip">
+    <div class="rc-pct">2%</div>
+    <div class="rc-desc">1.2x – 1.99x rentals</div>
+  </div>
+  <div class="rule-chip">
+    <div class="rc-pct">3%</div>
+    <div class="rc-desc">2x+ rentals</div>
+  </div>
+</div>
+```
+
+  </section>
+
+  <!-- ===================== TARGET PAGE ===================== -->
+
+  <section class="page" id="page-target">
+
+```
+<div class="summary-grid">
+  <div class="stat-card">
+    <div class="stat-label">
+      <span>Total Assignment</span>
+      <button class="edit-btn" id="editAssignBtn">✏️ Edit</button>
+    </div>
+    <div class="stat-value" id="assignDisplay">Rs. 0.00</div>
+    <div class="edit-row" id="assignEditRow" style="display:none;">
+      <input type="number" id="assignInput" inputmode="decimal" placeholder="0.00">
+      <button class="btn-save" id="assignSaveBtn">Save</button>
+      <button class="btn-cancel" id="assignCancelBtn">✕</button>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">
+      <span>Total Collected</span>
+      <button class="edit-btn" id="editCollectedBtn">✏️ Edit</button>
+    </div>
+    <div class="stat-value" id="collectedDisplay">Rs. 0.00</div>
+    <div class="edit-row" id="collectedEditRow" style="display:none;">
+      <input type="number" id="collectedInput" inputmode="decimal" placeholder="0.00">
+      <button class="btn-save" id="collectedSaveBtn">Save</button>
+      <button class="btn-cancel" id="collectedCancelBtn">✕</button>
+    </div>
+  </div>
+</div>
+
+<div class="summary-grid">
+  <div class="stat-card">
+    <div class="stat-label">
+      <span>Assigned Contracts</span>
+      <button class="edit-btn" id="editAssignCBtn">✏️ Edit</button>
+    </div>
+    <div class="stat-value small" id="assignCDisplay">0</div>
+    <div class="edit-row" id="assignCEditRow" style="display:none;">
+      <input type="number" id="assignCInput" inputmode="numeric" placeholder="0">
+      <button class="btn-save" id="assignCSaveBtn">Save</button>
+      <button class="btn-cancel" id="assignCCancelBtn">✕</button>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">
+      <span>Balance Contracts</span>
+      <button class="edit-btn" id="editBalanceCBtn">✏️ Edit</button>
+    </div>
+    <div class="stat-value small" id="balanceCDisplay">0</div>
+    <div class="edit-row" id="balanceCEditRow" style="display:none;">
+      <input type="number" id="balanceCInput" inputmode="numeric" placeholder="0">
+      <button class="btn-save" id="balanceCSaveBtn">Save</button>
+      <button class="btn-cancel" id="balanceCCancelBtn">✕</button>
+    </div>
+  </div>
+</div>
+
+<!-- Amount target breakdown -->
+<div class="card">
+  <div class="card-title">🎯 Amount Target Breakdown</div>
+  <div id="amountTargetBody">
+    <div class="empty-hint">👆 Enter your Total Assignment amount to get started</div>
+  </div>
+</div>
+
+<!-- Contract target breakdown -->
+<div class="card">
+  <div class="card-title">📦 Contract Target Breakdown</div>
+  <div id="contractTargetBody">
+    <div class="empty-hint">👆 Enter your Assigned Contracts count to get started</div>
+  </div>
+</div>
+```
+
+  </section>
+
+  <!-- ===================== HISTORY PAGE ===================== -->
+
+  <section class="page" id="page-history">
+    <div class="history-total">
+      <span class="ht-label">Commission History</span>
+      <span class="ht-value" id="historyTotalValue">Total: Rs. 0.00</span>
+    </div>
+
+```
+<div class="history-toolbar">
+  <button class="select-toggle-btn" id="selectModeBtn">☑ Select</button>
+  <div class="select-actions" id="selectActions" style="display:none;">
+    <span class="select-count" id="selectCount">0 selected</span>
+    <button class="select-all-btn" id="selectAllBtn">Select All</button>
+    <button class="select-delete-btn" id="selectDeleteBtn">Delete</button>
+    <button class="select-cancel-btn" id="selectCancelBtn">Cancel</button>
+  </div>
+</div>
+
+<div id="historyList">
+  <div class="empty-hint">No commission entries yet. Add entries from the Commission tab.</div>
+</div>
+```
+
+  </section>
+
+</div>
+
+<footer class="note">Data is saved per month on this device. Switch months using the arrows above.</footer>
+
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal-box">
+    <div class="modal-icon">🗑️</div>
+    <h3 id="modalTitle">Delete this entry?</h3>
+    <p id="modalDesc">This commission entry will be permanently removed. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-btn-cancel" id="modalCancelBtn">Cancel</button>
+      <button class="modal-btn-delete" id="modalDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ STORAGE ============ */
+const STORAGE_KEY = 'recovery_dashboard_v1';
+
+function loadAllData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function saveAllData(data){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  flashSaved();
+}
+function flashSaved(){
+  const pill = document.getElementById('savePill');
+  pill.classList.add('show');
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(()=>pill.classList.remove('show'), 1400);
+}
+
+function monthKey(date){
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0');
+}
+function monthLabel(date){
+  return date.toLocaleString('en-US',{month:'long', year:'numeric'});
+}
+
+let allData = loadAllData();
+let currentDate = new Date();
+currentDate.setDate(1);
+
+function defaultMonthData(){
+  return {
+    assignAmount: 0,
+    collectedAmount: 0,   // base collected, entered manually (before commission)
+    assignContracts: 0,
+    balanceContracts: 0,  // contracts still not collected
+    commissions: [] // {id, rental, collected, ratio, rate, amount, note, ts}
+  };
+}
+
+/* Derived helpers */
+function getCommissionTotal(d){
+  return d.commissions.reduce((s,c)=>s+c.amount,0);
+}
+function getTotalPayable(d){
+  return (d.collectedAmount||0) + getCommissionTotal(d);
+}
+function getCollectedContracts(d){
+  const assigned = d.assignContracts||0;
+  const balance = d.balanceContracts||0;
+  return Math.max(assigned - balance, 0);
+}
+
+function getCurrentMonthData(){
+  const key = monthKey(currentDate);
+  if(!allData[key]) allData[key] = defaultMonthData();
+  return allData[key];
+}
+function persist(){
+  saveAllData(allData);
+}
+
+/* ============ FORMAT HELPERS ============ */
+const fmtMoney = (n) => 'Rs. ' + (isFinite(n)?n:0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtNum = (n) => (isFinite(n)?n:0).toLocaleString('en-LK');
+
+/* ============ TAB SWITCHING ============ */
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-'+tab.dataset.page).classList.add('active');
+    if(tab.dataset.page==='history') renderHistory();
+  });
+});
+
+/* ============ MONTH NAV ============ */
+document.getElementById('prevMonth').addEventListener('click', ()=>{
+  currentDate.setMonth(currentDate.getMonth()-1);
+  renderAll();
+});
+document.getElementById('nextMonth').addEventListener('click', ()=>{
+  currentDate.setMonth(currentDate.getMonth()+1);
+  renderAll();
+});
+
+function renderMonthLabel(){
+  document.getElementById('monthLabelTop').textContent = monthLabel(currentDate);
+  document.getElementById('monthCurrentText').textContent = monthLabel(currentDate);
+}
+
+/* ============ EDIT ROW HELPERS ============ */
+function wireEditRow({editBtn, editRow, display, input, saveBtn, cancelBtn, getVal, setVal, format}){
+  editBtn.addEventListener('click', ()=>{
+    editRow.style.display='flex';
+    input.value = getVal() || '';
+    input.focus();
+  });
+  cancelBtn.addEventListener('click', ()=>{
+    editRow.style.display='none';
+  });
+  saveBtn.addEventListener('click', ()=>{
+    const v = parseFloat(input.value);
+    setVal(isNaN(v)?0:v);
+    editRow.style.display='none';
+    persist();
+    renderAll();
+  });
+}
+
+wireEditRow({
+  editBtn: document.getElementById('editAssignBtn'),
+  editRow: document.getElementById('assignEditRow'),
+  display: document.getElementById('assignDisplay'),
+  input: document.getElementById('assignInput'),
+  saveBtn: document.getElementById('assignSaveBtn'),
+  cancelBtn: document.getElementById('assignCancelBtn'),
+  getVal: ()=>getCurrentMonthData().assignAmount,
+  setVal: (v)=>{ getCurrentMonthData().assignAmount = v; }
+});
+
+wireEditRow({
+  editBtn: document.getElementById('editCollectedBtn'),
+  editRow: document.getElementById('collectedEditRow'),
+  display: document.getElementById('collectedDisplay'),
+  input: document.getElementById('collectedInput'),
+  saveBtn: document.getElementById('collectedSaveBtn'),
+  cancelBtn: document.getElementById('collectedCancelBtn'),
+  getVal: ()=>getCurrentMonthData().collectedAmount,
+  setVal: (v)=>{ getCurrentMonthData().collectedAmount = v; }
+});
+
+wireEditRow({
+  editBtn: document.getElementById('editAssignCBtn'),
+  editRow: document.getElementById('assignCEditRow'),
+  display: document.getElementById('assignCDisplay'),
+  input: document.getElementById('assignCInput'),
+  saveBtn: document.getElementById('assignCSaveBtn'),
+  cancelBtn: document.getElementById('assignCCancelBtn'),
+  getVal: ()=>getCurrentMonthData().assignContracts,
+  setVal: (v)=>{ getCurrentMonthData().assignContracts = v; }
+});
+
+wireEditRow({
+  editBtn: document.getElementById('editBalanceCBtn'),
+  editRow: document.getElementById('balanceCEditRow'),
+  display: document.getElementById('balanceCDisplay'),
+  input: document.getElementById('balanceCInput'),
+  saveBtn: document.getElementById('balanceCSaveBtn'),
+  cancelBtn: document.getElementById('balanceCCancelBtn'),
+  getVal: ()=>getCurrentMonthData().balanceContracts,
+  setVal: (v)=>{ getCurrentMonthData().balanceContracts = v; }
+});
+
+/* ============ RENDER: SUMMARY CARDS ============ */
+function renderSummaryCards(){
+  const d = getCurrentMonthData();
+  document.getElementById('assignDisplay').textContent = fmtMoney(d.assignAmount);
+  document.getElementById('collectedDisplay').textContent = fmtMoney(d.collectedAmount);
+  document.getElementById('assignCDisplay').textContent = fmtNum(d.assignContracts);
+  document.getElementById('balanceCDisplay').textContent = fmtNum(d.balanceContracts);
+}
+
+/* ============ RENDER: AMOUNT TARGET ============ */
+function renderAmountTarget(){
+  const d = getCurrentMonthData();
+  const body = document.getElementById('amountTargetBody');
+
+  if(!d.assignAmount || d.assignAmount<=0){
+    body.innerHTML = '<div class="empty-hint">👆 Enter your Total Assignment amount to get started</div>';
+    return;
+  }
+
+  const targetAmount = d.assignAmount * 0.7;
+  const collected = d.collectedAmount || 0;
+  const remaining = Math.max(targetAmount - collected, 0);
+  const excess = Math.max(collected - targetAmount, 0);
+  const pctToTarget = Math.min((collected/targetAmount)*100, 999);
+  const pctToAssignment = Math.min((collected/d.assignAmount)*100, 999);
+  const achieved = collected >= targetAmount;
+
+  body.innerHTML = `
+    <div class="row-line"><span class="rl-label">Total Assignment</span><span class="rl-value">${fmtMoney(d.assignAmount)}</span></div>
+    <div class="row-line"><span class="rl-label">70% Target Amount</span><span class="rl-value accent">${fmtMoney(targetAmount)}</span></div>
+    <div class="row-line"><span class="rl-label">Total Collected</span><span class="rl-value">${fmtMoney(collected)}</span></div>
+    ${achieved
+      ? `<div class="row-line"><span class="rl-label">Excess Over Target</span><span class="rl-value accent">+${fmtMoney(excess)}</span></div>`
+      : `<div class="row-line"><span class="rl-label">Remaining to Target</span><span class="rl-value warn">${fmtMoney(remaining)}</span></div>`
+    }
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Progress to 70% Target</span><span>${pctToTarget.toFixed(0)}%</span></div>
+      <div class="progress-track"><div class="progress-fill ${achieved?'done':''}" style="width:${Math.min(pctToTarget,100)}%"></div></div>
+    </div>
+    ${achieved ? `<div class="achieved-banner">🎉 Target Achieved — ${fmtMoney(excess)} over target!</div>` : ''}
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Progress to 100% Assignment</span><span>${pctToAssignment.toFixed(0)}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(pctToAssignment,100)}%"></div></div>
+    </div>
+  `;
+}
+
+/* ============ RENDER: CONTRACT TARGET ============ */
+function renderContractTarget(){
+  const d = getCurrentMonthData();
+  const body = document.getElementById('contractTargetBody');
+
+  if(!d.assignContracts || d.assignContracts<=0){
+    body.innerHTML = '<div class="empty-hint">👆 Enter your Assigned Contracts count to get started</div>';
+    return;
+  }
+
+  const targetCount = d.assignContracts * 0.85;
+  const collected = getCollectedContracts(d);
+  const balance = d.balanceContracts || 0;
+  const remainingToTarget = Math.max(Math.ceil(targetCount - collected), 0);
+  const excessContracts = Math.max(Math.floor(collected - targetCount), 0);
+  const pctToTarget = Math.min((collected/targetCount)*100, 999);
+  const pctToAssignment = Math.min((collected/d.assignContracts)*100, 999);
+  const achieved = collected >= targetCount;
+
+  body.innerHTML = `
+    <div class="row-line"><span class="rl-label">Assigned Contracts</span><span class="rl-value">${fmtNum(d.assignContracts)}</span></div>
+    <div class="row-line"><span class="rl-label">85% Target Count</span><span class="rl-value accent">${targetCount.toFixed(1)}</span></div>
+    <div class="row-line"><span class="rl-label">Balance Contracts</span><span class="rl-value">${fmtNum(balance)}</span></div>
+    <div class="row-line"><span class="rl-label">Collected Contracts</span><span class="rl-value">${fmtNum(collected)}</span></div>
+    ${achieved
+      ? `<div class="row-line"><span class="rl-label">Excess Over Target</span><span class="rl-value accent">+${excessContracts}</span></div>`
+      : `<div class="row-line"><span class="rl-label">Remaining to Target</span><span class="rl-value warn">${remainingToTarget}</span></div>`
+    }
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Progress to 85% Target</span><span>${pctToTarget.toFixed(0)}%</span></div>
+      <div class="progress-track"><div class="progress-fill ${achieved?'done':''}" style="width:${Math.min(pctToTarget,100)}%"></div></div>
+    </div>
+    ${achieved ? `<div class="achieved-banner">🎉 Contract Target Achieved — ${excessContracts} over target!</div>` : ''}
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Progress to 100% Assignment</span><span>${pctToAssignment.toFixed(0)}%</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${Math.min(pctToAssignment,100)}%"></div></div>
+    </div>
+  `;
+}
+
+/* ============ COMMISSION FORM ============ */
+const toggleFormBtn = document.getElementById('toggleFormBtn');
+const commissionForm = document.getElementById('commissionForm');
+const rentalAmt = document.getElementById('rentalAmt');
+const collectedAmt = document.getElementById('collectedAmt');
+const entryNote = document.getElementById('entryNote');
+const minQualifyHint = document.getElementById('minQualifyHint');
+const livePreview = document.getElementById('livePreview');
+const lpEmptyHint = document.getElementById('lpEmptyHint');
+
+toggleFormBtn.addEventListener('click', ()=>{
+  commissionForm.classList.add('show');
+  toggleFormBtn.style.display='none';
+});
+document.getElementById('cancelEntryBtn').addEventListener('click', closeForm);
+
+function closeForm(){
+  commissionForm.classList.remove('show');
+  toggleFormBtn.style.display='block';
+  rentalAmt.value=''; collectedAmt.value=''; entryNote.value='';
+  updateLivePreview();
+}
+
+function calcCommission(rental, collected){
+  if(!rental || rental<=0 || isNaN(collected)) return null;
+  const ratio = collected/rental;
+  let rate=0, amount=0;
+  if(ratio<1.2){ rate=0; amount=0; }
+  else if(ratio<2.0){ rate=0.02; amount=collected*0.02; }
+  else { rate=0.03; amount=collected*0.03; }
+  return {ratio, rate, amount};
+}
+
+function updateLivePreview(){
+  const rental = parseFloat(rentalAmt.value);
+  const collected = parseFloat(collectedAmt.value);
+  minQualifyHint.textContent = 'Min to qualify (1.2x): ' + fmtMoney((rental||0)*1.2);
+
+  const calc = calcCommission(rental, collected);
+  if(!calc){
+    livePreview.style.display='none';
+    lpEmptyHint.style.display='block';
+    return;
+  }
+  livePreview.style.display='block';
+  lpEmptyHint.style.display='none';
+  document.getElementById('lpRatio').textContent = calc.ratio.toFixed(2)+'x';
+  document.getElementById('lpRate').textContent = (calc.rate*100).toFixed(0)+'%';
+  document.getElementById('lpAmount').textContent = fmtMoney(calc.amount);
+  document.getElementById('lpTotal').textContent = fmtMoney(collected + calc.amount);
+}
+rentalAmt.addEventListener('input', updateLivePreview);
+collectedAmt.addEventListener('input', updateLivePreview);
+
+document.getElementById('saveEntryBtn').addEventListener('click', ()=>{
+  const rental = parseFloat(rentalAmt.value);
+  const collected = parseFloat(collectedAmt.value);
+  const calc = calcCommission(rental, collected);
+  if(!calc){ return; }
+
+  const d = getCurrentMonthData();
+  d.commissions.push({
+    id: Date.now(),
+    rental, collected,
+    ratio: calc.ratio,
+    rate: calc.rate,
+    amount: calc.amount,
+    note: entryNote.value.trim(),
+    ts: new Date().toISOString()
+  });
+  // NOTE: commission is paid on rentals only and does NOT add to the
+  // overall Total Collected amount used for the 70% amount target.
+  // It's tracked separately and shown as its own total.
+
+  persist();
+  closeForm();
+  renderAll();
+});
+
+/* ============ RENDER: COMMISSION TOTAL ============ */
+function getCommissionEntriesCollectedSum(d){
+  return d.commissions.reduce((s,c)=>s+c.collected,0);
+}
+
+function renderCommissionTotal(){
+  const d = getCurrentMonthData();
+  const total = getCommissionTotal(d);
+  const collectedSum = getCommissionEntriesCollectedSum(d);
+  document.getElementById('commissionTotalDisplay').textContent = fmtMoney(total);
+  document.getElementById('commissionEntriesCount').textContent = d.commissions.length + ' entries';
+
+  const impactCard = document.getElementById('commissionTargetImpact');
+  if(d.commissions.length > 0){
+    impactCard.style.display='block';
+    document.getElementById('ctiCollectedBase').textContent = fmtMoney(collectedSum);
+    document.getElementById('ctiCommission').textContent = fmtMoney(total);
+    document.getElementById('ctiTotalPayable').textContent = fmtMoney(collectedSum + total);
+  } else {
+    impactCard.style.display='none';
+  }
+
+  renderRateBreakdown(d);
+}
+
+function renderRateBreakdown(d){
+  const card = document.getElementById('rateBreakdownCard');
+  if(d.commissions.length===0){
+    card.style.display='none';
+    return;
+  }
+  card.style.display='block';
+
+  const at2 = d.commissions.filter(c=>c.rate===0.02);
+  const at3 = d.commissions.filter(c=>c.rate===0.03);
+
+  const collected2 = at2.reduce((s,c)=>s+c.collected,0);
+  const commission2 = at2.reduce((s,c)=>s+c.amount,0);
+  const collected3 = at3.reduce((s,c)=>s+c.collected,0);
+  const commission3 = at3.reduce((s,c)=>s+c.amount,0);
+
+  document.getElementById('rbCollected2').textContent = fmtMoney(collected2);
+  document.getElementById('rbCommission2').textContent = fmtMoney(commission2);
+  document.getElementById('rbCount2').textContent = at2.length;
+
+  document.getElementById('rbCollected3').textContent = fmtMoney(collected3);
+  document.getElementById('rbCommission3').textContent = fmtMoney(commission3);
+  document.getElementById('rbCount3').textContent = at3.length;
+}
+
+/* ============ HISTORY: SELECT MODE STATE ============ */
+let selectMode = false;
+let selectedIds = new Set();
+
+function toggleSelectMode(on){
+  selectMode = on;
+  selectedIds.clear();
+  document.getElementById('selectModeBtn').style.display = on ? 'none' : 'block';
+  document.getElementById('selectActions').style.display = on ? 'flex' : 'none';
+  renderHistory();
+}
+document.getElementById('selectModeBtn').addEventListener('click', ()=>toggleSelectMode(true));
+document.getElementById('selectCancelBtn').addEventListener('click', ()=>toggleSelectMode(false));
+
+document.getElementById('selectAllBtn').addEventListener('click', ()=>{
+  const d = getCurrentMonthData();
+  if(selectedIds.size === d.commissions.length){
+    selectedIds.clear(); // toggle off if all already selected
+  } else {
+    d.commissions.forEach(c=>selectedIds.add(c.id));
+  }
+  renderHistory();
+});
+
+document.getElementById('selectDeleteBtn').addEventListener('click', ()=>{
+  if(selectedIds.size===0) return;
+  openDeleteModal([...selectedIds]);
+});
+
+/* ============ RENDER: HISTORY ============ */
+function renderHistory(){
+  const d = getCurrentMonthData();
+  const list = document.getElementById('historyList');
+  const total = d.commissions.reduce((s,c)=>s+c.amount,0);
+  document.getElementById('historyTotalValue').textContent = 'Total: ' + fmtMoney(total);
+
+  const selCount = document.getElementById('selectCount');
+  if(selCount) selCount.textContent = selectedIds.size + ' selected';
+  const delBtn = document.getElementById('selectDeleteBtn');
+  if(delBtn) delBtn.disabled = selectedIds.size===0;
+  const allBtn = document.getElementById('selectAllBtn');
+  if(allBtn) allBtn.textContent = (selectedIds.size===d.commissions.length && d.commissions.length>0) ? 'Deselect All' : 'Select All';
+
+  if(d.commissions.length===0){
+    list.innerHTML = '<div class="empty-hint">No commission entries yet. Add entries from the Commission tab.</div>';
+    return;
+  }
+
+  const sorted = [...d.commissions].sort((a,b)=> b.ts.localeCompare(a.ts));
+  list.innerHTML = sorted.map(c=>{
+    const isChecked = selectedIds.has(c.id);
+    return `
+    <div class="entry ${selectMode?'select-mode':''} ${isChecked?'selected':''}" data-id="${c.id}">
+      <div class="entry-checkbox ${isChecked?'checked':''}" data-id="${c.id}"></div>
+      <div class="entry-top">
+        <div class="entry-amount">${fmtMoney(c.amount)}</div>
+        <div class="entry-rate">${(c.rate*100).toFixed(0)}% · ${c.ratio.toFixed(2)}x</div>
+      </div>
+      <div class="entry-detail"><span>Rental</span><span>${fmtMoney(c.rental)}</span></div>
+      <div class="entry-detail"><span>Collected</span><span>${fmtMoney(c.collected)}</span></div>
+      <div class="entry-detail"><span>Total (Collected + Commission)</span><span style="color:var(--accent);font-weight:700;">${fmtMoney(c.collected + c.amount)}</span></div>
+      ${c.note ? `<div class="entry-note">${escapeHtml(c.note)}</div>` : ''}
+    </div>
+  `;}).join('');
+
+  list.querySelectorAll('.entry-checkbox').forEach(box=>{
+    box.addEventListener('click', ()=>{
+      const id = Number(box.dataset.id);
+      if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+      renderHistory();
+    });
+  });
+
+  if(selectMode){
+    list.querySelectorAll('.entry').forEach(entryEl=>{
+      entryEl.addEventListener('click', (e)=>{
+        if(e.target.closest('.entry-checkbox')) return;
+        const id = Number(entryEl.dataset.id);
+        if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+        renderHistory();
+      });
+    });
+  }
+}
+
+/* ============ DELETE CONFIRM MODAL ============ */
+let pendingDeleteIds = [];
+const deleteModal = document.getElementById('deleteModal');
+
+function openDeleteModal(ids){
+  pendingDeleteIds = ids;
+  const title = document.getElementById('modalTitle');
+  const desc = document.getElementById('modalDesc');
+  if(ids.length > 1){
+    title.textContent = `Delete ${ids.length} entries?`;
+    desc.textContent = `These ${ids.length} commission entries will be permanently removed. This cannot be undone.`;
+  } else {
+    title.textContent = 'Delete this entry?';
+    desc.textContent = 'This commission entry will be permanently removed. This cannot be undone.';
+  }
+  deleteModal.classList.add('show');
+}
+function closeDeleteModal(){
+  pendingDeleteIds = [];
+  deleteModal.classList.remove('show');
+}
+document.getElementById('modalCancelBtn').addEventListener('click', closeDeleteModal);
+deleteModal.addEventListener('click', (e)=>{ if(e.target===deleteModal) closeDeleteModal(); });
+
+document.getElementById('modalDeleteBtn').addEventListener('click', ()=>{
+  if(pendingDeleteIds.length===0) return;
+  const d = getCurrentMonthData();
+  const idSet = new Set(pendingDeleteIds);
+  d.commissions = d.commissions.filter(c=>!idSet.has(c.id));
+  pendingDeleteIds.forEach(id=>selectedIds.delete(id));
+  persist();
+  closeDeleteModal();
+  if(selectMode && selectedIds.size===0) toggleSelectMode(false);
+  renderAll();
+});
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ============ RENDER ALL ============ */
+function renderAll(){
+  renderMonthLabel();
+  renderSummaryCards();
+  renderAmountTarget();
+  renderContractTarget();
+  renderCommissionTotal();
+  if(document.getElementById('page-history').classList.contains('active')) renderHistory();
+  updateLivePreview();
+}
+
+renderAll();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
